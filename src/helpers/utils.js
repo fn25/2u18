@@ -21,16 +21,3 @@ export const deleteId = async (res, name, id) => {
         throw new Error(err)
     }
 }
-
-export const getALL = async (res, name) => {
-    try {
-        const q = `SELECT * FROM ${name} ORDER BY created_at DESC;`
-        const result = await pool.query(q)
-        res.status(200).json({
-            success: true,
-            data: result.rows
-        })
-    } catch (err) {
-        throw new Error(err)
-    }
-}

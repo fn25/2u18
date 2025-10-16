@@ -35,8 +35,9 @@ export class Helper {
 
     static pagquery(name, page = 1, limit = 10) {
         const offset = (page - 1) * limit
-        return `select * from ${name} LIMIT ${limit} OFFSET ${offset}`
+        return `select * from ${name} where LIMIT ${limit} OFFSET ${offset}`
     }
+    
 }
 
 export const asyncHandler = (data) => (req, res, next) => {

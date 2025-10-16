@@ -1,15 +1,33 @@
 import pool from "../config/db.js"
 import { boardQueries } from "../config/queries.js"
-import { boardupdate, boardValidation } from "../validation/validation.js"
+import { boardValidation } from "../validation/validation.js"
 import { ApiResponse } from "../helpers/responseHelper.js"
+
+const searchBoards = async (searchTerm) => {
+    const query = `SELECT * FROM boards 
+        WHERE title ILIKE $1 OR columns ILIKE $1 ORDER BY created_at DESC`
+    const result = await pool.query(query, [`%${searchTerm}%`])
+    return result.rows
+}
+
 export const getALlBoards = async (req, res, next) => {
     try {
-        const result = await pool.query(boardQueries.getAll)
-        res.status(200).json(ApiResponse.success(result.rows, "Boards retrived successfully"))
+        const { search } = req.query
+        let rows
+
+        if (search) {
+            rows = await searchBoards(search)
+        } else {
+            const result = await pool.query(boardQueries.getAll)
+            rows = result.rows
+        }
+
+        res.status(200).json(ApiResponse.success(rows, "Boards retrieved successfully"))
     } catch (err) {
         next(err)
     }
 }
+
 export const getBoardId = async (req, res, next) => {
     try {
         const { id } = req.params
@@ -22,40 +40,44 @@ export const getBoardId = async (req, res, next) => {
         next(err)
     }
 }
+
 export const createBoard = async (req, res, next) => {
     try {
         const { value, error } = boardValidation(req.body)
         if (error) return res.status(422).json(ApiResponse.error("Validation error", 422, error.details))
+
         const { title, columns } = value
         const { rows } = await pool.query(boardQueries.insert, [title, columns])
+
         return res.status(201).json(ApiResponse.success(rows[0], "Board created successfully", 201))
     } catch (err) {
         next(err)
     }
 }
+
 export const updateBoard = async (req, res, next) => {
     try {
         const { id } = req.params
-        const { value, error } = boardupdate(req.body)
+        const { value, error } = boardValidation(req.body)
         if (error) return res.status(422).json(ApiResponse.error("Validation error", 422, error.details))
-        const old = await pool.query("select * from boards where id=$1", [id])
-        if (old.rows.length == 0) return res.status(422).json(ApiResponse.error("NOt found", 422, error.details))
-        const olduser = old.rows[0]
-        const newuser = {
-            title: value.title ?? olduser.title,
-            columns: value.columns ?? olduser.columns
+
+        const { title, columns } = value
+        const result = await pool.query(boardQueries.update, [title, columns, id])
+
+        if (result.rows.length === 0) {
+            return res.status(404).json(ApiResponse.error("Board not found", 404))
         }
-        const { rows } = await pool.query(boardQueries.update, [newuser.title, newuser.columns, id])
-        const board = rows[0]
-        return res.status(200).json(ApiResponse.success(board, "board updated successfully"))
+        res.status(200).json(ApiResponse.success(result.rows[0], "Board updated successfully"))
     } catch (err) {
         next(err)
     }
 }
+
 export const deleteboard = async (req, res, next) => {
     try {
         const { id } = req.params
         const result = await pool.query(boardQueries.deleteboard, [id])
+
         if (result.rows.length === 0) {
             return res.status(404).json(ApiResponse.error("Board not found", 404))
         }
@@ -64,12 +86,3 @@ export const deleteboard = async (req, res, next) => {
         next(err)
     }
 }
-
-
-
-
-
-
-
-
-

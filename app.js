@@ -1,8 +1,8 @@
 import express from "express"
 import dotenv from "dotenv"
 import morgan from "morgan"
-import { createTables } from "./src/config/queries.js"
 import pool from "./src/config/db.js"
+import { createTables } from "./src/config/queries.js"
 import errorHandler from "./src/middleware/errorHandler.js"
 import MainRouter from "./src/routes/index.js"
 

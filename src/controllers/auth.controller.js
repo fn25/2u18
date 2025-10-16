@@ -1,8 +1,8 @@
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
+import pool from "../config/db.js"
 import { userquery } from "../config/queries.js"
 import { userValidation } from "../validation/validation.js"
-import pool from "../config/db.js"
 import { ApiResponse } from "../helpers/responseHelper.js"
 
 const jwt_secret = process.env.JWT_SECRET || "my_secret"
@@ -35,7 +35,7 @@ export const login = async (req, res, next) => {
         if (rows.length === 0) {
             return res.status(401).json(ApiResponse.error("Username or password is invalid", 401))
         }
-        const {password:sasaas, ...user} = rows[0]
+        const user = rows[0]
         const isValidPassword = await bcrypt.compare(password, user.password)
         if (!isValidPassword) {
             return res.status(401).json(ApiResponse.error("INvalid email or password", 401))
